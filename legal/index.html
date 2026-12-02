@@ -2,12 +2,39 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<script>
+// F499: TikTok sends ?code= here. Take it out of the address bar before anything else, so no tab URL carries it.
+// The full return URL lives only in this closure until the owner presses the button; tiktok_api.py finish reads it
+// from the clipboard (unchanged) and wipes the clipboard.
+(function () {
+  var back = /[?&]code=/.test(location.search) ? location.href : null;  // box only on a real code return, not ?error= or tracking
+  if (location.search || location.hash) history.replaceState(null, "", location.pathname);  // strip any query/hash
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!back) return;
+    var box = document.getElementById("auth"), btn = document.getElementById("copy"), msg = document.getElementById("msg");
+    box.hidden = false;
+    function done(ok) {
+      if (ok) { back = null; btn.disabled = true; msg.textContent = "已複製，回到程式按 Enter。"; }
+      else { msg.textContent = "複製失敗，請再按一次。"; }
+    }
+    btn.addEventListener("click", function () {
+      if (!back || !(navigator.clipboard && navigator.clipboard.writeText)) return done(false);  // no DOM fallback: it would put the URL in the page
+      navigator.clipboard.writeText(back).then(function () { done(true); }, function () { done(false); });
+    });
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>memelab</title>
-<style>body{font-family:sans-serif;max-width:720px;margin:2em auto;padding:0 16px;line-height:1.6;color:#222;background:#fff}</style>
+<style>body{font-family:sans-serif;max-width:720px;margin:2em auto;padding:0 16px;line-height:1.6;color:#222;background:#fff}#auth{border:2px solid #222;padding:12px 16px;margin:1em 0}#copy{font-size:1.1em;padding:8px 16px}</style>
 </head>
 <body>
 <h1>memelab</h1>
+<div id="auth" hidden>
+<p>授權完成。按下面的按鈕，再回到程式按 Enter。</p>
+<button id="copy" type="button">複製授權結果</button>
+<p id="msg"></p>
+</div>
 <p>memelab 是一個自用的內容帳號工具，只用來在 memelab 自己的社群帳號（Threads、Instagram、YouTube、TikTok）發文、回覆留言、查看自己帳號的數據。不對外開放。</p>
 <p>memelab is a tool used only by memelab to publish posts to, reply to comments on, and read statistics of its own social accounts (Threads, Instagram, YouTube, TikTok). It is not open to other users.</p>
 <ul>
